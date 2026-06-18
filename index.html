@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Duper Dario Bros: Grand Library Run v15</title>
+<title>Duper Dario Bros: Grand Library Run v16</title>
 <style>
   html, body { margin:0; padding:0; background:#090b12; color:white; font-family:system-ui, Arial, sans-serif; overflow:hidden; }
   #wrap { display:flex; flex-direction:column; align-items:center; gap:8px; padding:8px; }
@@ -19,7 +19,7 @@
     <span class="pill">Jump: Space / W / ↑ — press again for helper jump</span>
     <span class="pill">Duck: ↓ / S to crouch under low spaces</span>
     <span class="pill">Boss: press F to shoot collected coins</span>
-    <span class="pill">Goal: KEY + LIBRARY BOOK + defeat Duppa! Dowser = open Library Door</span>
+    <span class="pill">Goal: KEY + LIBRARY BOOK → shortcut to Duppa → defeat him → Library Door opens</span>
   </div>
   <canvas id="game" width="960" height="560"></canvas>
 </div>
@@ -183,9 +183,9 @@ function makeStage(n){
     addEnemy(ex, groundY-34, hp>1?'shieldbug':'goomba', sp, hp);
   }
 
-  // doors: some shortcuts go to library only when key/book found, normal exit advances stages.
+  // doors: shortcut doors do NOT open the library. They warp to Stage 10 for the Duppa fight once KEY + LIBRARY BOOK are collected.
   addDoor(worldW-160, groundY-70, n===10?'Grand Library':'Next Stage', n===10?'library':'next', n===10);
-  if(n===4 || n===7 || n===9){ addDoor(1220, groundY-70, 'Library Shortcut', 'library', true); }
+  if(n===4 || n===7 || n===9){ addDoor(1220, groundY-70, 'Duppa Shortcut', 'duppa', true); }
 
   if(n===10){
     enemies=[]; lava=[]; tunnels=[];
@@ -208,7 +208,7 @@ function makeStage(n){
     }
     boss={x:1480,y:groundY-150,w:170,h:150,hp:150, maxHp:150, dir:-1, cooldown:0, alive:true, flash:0, phase:1, baseY:groundY-150, touchCooldown:0};
     addDoor(1740,groundY-70,'Grand Library','library',true);
-    say('Final Stage! Duppa! Dowser is on his own ground layer. Platforms do NOT stop him. Use platforms + triple jump, keep distance, turn, and press F!',300);
+    say('Final Stage! Duppa Shortcut brings you here, not to the library. Defeat Duppa! Dowser, then the Grand Library Door opens.',300);
   }
 }
 
@@ -426,17 +426,19 @@ function doorStatusText(d){
     const r=finalDoorRequirements();
     return 'Grand Library needs: '+(r.key?'KEY ✓':'KEY')+' + '+(r.book?'LIBRARY BOOK ✓':'LIBRARY BOOK')+' + '+(r.boss?'DUPPA DEFEATED ✓':'DEFEAT DUPPA');
   }
-  if(d.target==='library') return 'Shortcut needs: KEY + LIBRARY BOOK';
+  if(d.target==='duppa') return 'Shortcut to Stage 10 needs: KEY + LIBRARY BOOK';
+  if(d.target==='library') return 'Library opens only after: KEY + LIBRARY BOOK + DEFEAT DUPPA';
   return 'Enter door to continue';
 }
 function updateDoors(){
   for(const d of doors){
     if(rects(player,d)){
       const finalLibraryOpen = d.target==='library' && stage===10 && finalDoorRequirements().open;
-      const shortcutOpen = d.target==='library' && stage!==10 && player.hasKey && player.hasBook;
+      const shortcutOpen = d.target==='duppa' && stage!==10 && player.hasKey && player.hasBook;
       const open = !d.locked || finalLibraryOpen || shortcutOpen;
       if(open){
         if(d.target==='next'){ advanceBookIfNeeded(); advanceKeyIfNeeded(); stage++; makeStage(stage); }
+        else if(d.target==='duppa'){ advanceBookIfNeeded(); advanceKeyIfNeeded(); stage=10; makeStage(10); }
         else if(d.target==='library'){ state='library'; }
       } else {
         say(doorStatusText(d),110);
@@ -533,12 +535,15 @@ function drawWorld(){
   }
   for(const d of doors){
     const finalLibraryOpen = d.target==='library' && stage===10 && finalDoorRequirements().open;
-      const shortcutOpen = d.target==='library' && stage!==10 && player.hasKey && player.hasBook;
+      const shortcutOpen = d.target==='duppa' && stage!==10 && player.hasKey && player.hasBook;
       const open = !d.locked || finalLibraryOpen || shortcutOpen;
     drawRect(d.x,d.y,d.w,d.h,open?'#16a34a':'#7c2d12','#fde68a');
     drawText(open?'OPEN':'LOCK',d.x-camX-2,d.y-8,12,open?'#bbf7d0':'#fecaca');
     if(d.target==='library'){
-      drawText(stage===10?'KEY+BOOK+DUPPA':'KEY+BOOK', d.x-camX-28, d.y+86, 12, open?'#bbf7d0':'#fde047');
+      drawText('KEY+BOOK+DUPPA', d.x-camX-34, d.y+86, 12, open?'#bbf7d0':'#fde047');
+    } else if(d.target==='duppa'){
+      drawText('TO DUPPA', d.x-camX-18, d.y+86, 12, open?'#bbf7d0':'#fde047');
+      drawText('KEY+BOOK', d.x-camX-20, d.y+101, 11, open?'#bbf7d0':'#fde047');
     }
   }
   if(boss && boss.alive){
